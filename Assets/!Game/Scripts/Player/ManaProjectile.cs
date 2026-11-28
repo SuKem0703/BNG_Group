@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -14,44 +15,96 @@ public class ManaProjectile : NetworkBehaviour
     [Header("Collision Settings")]
     public LayerMask targetLayer;
 
-    // Layer Decor dùng cho Tilemap blocker, không cần thêm vào targetLayer.
+    [Header("Impact AOE")]
+    [Tooltip("Bat: gay damage lan trong ImpactArea. Tat: chi damage trung truc tiep, van phat animation Hit. Prefab Variant co the override rieng.")]
+    [SerializeField] private bool enableAOE = true;
+
+    [Tooltip("CircleCollider2D tren child ImpactArea. Radius trong prefab la PHAN AOE CONG THEM vao ban kinh Flight BoxCollider. Khong bat buoc khi Enable AOE = false.")]
+    [SerializeField] private CircleCollider2D impactArea;
+
+    private float extraImpactRadius;
+
+    private bool isFlightVisualActive;
+
+    [Tooltip("Ty le damage cho ke dich khac muc tieu trung truc tiep. 0.5 = 50%.")]
+    [SerializeField, Range(0f, 1f)] private float splashDamageMultiplier = 0.5f;
+
+    private readonly List<Collider2D> impactResults = new List<Collider2D>(16);
+    private readonly HashSet<Enemy> enemiesDamagedThisImpact = new HashSet<Enemy>();
+    private bool hasWarnedMissingImpactArea;
+    private Coroutine impactSequence;
+
     private int decorLayer = -1;
 
     private int damage;
     private bool isCritical;
+    private DamageSourceType damageSource = DamageSourceType.Mage;
     private ulong ownerClientId;
 
     private Rigidbody2D rb;
     private Animator animator;
-    private BoxCollider2D boxCollider;
+    private BoxCollider2D flightCollider;
     private SpriteRenderer spriteRenderer;
 
     private bool hasHit = false;
     private bool inUse = false;
 
-    // Pool chỉ được lấy lại projectile đã kết thúc vòng đời.
     public bool IsAvailableForPool => !inUse;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
-        boxCollider = GetComponent<BoxCollider2D>();
+        flightCollider = GetComponent<BoxCollider2D>();
         spriteRenderer = GetComponent<SpriteRenderer>();
         decorLayer = LayerMask.NameToLayer("Decor");
 
         if (decorLayer < 0)
             Debug.LogWarning("[ManaProjectile] Chưa có Layer Decor. Đạn vẫn hoạt động với Enemy.", this);
 
-        if (boxCollider != null)
+        if (flightCollider != null)
+            flightCollider.isTrigger = true;
+
+        if (impactArea == null)
         {
-            boxCollider.isTrigger = true;
+            Transform impactChild = transform.Find("ImpactArea");
+            if (impactChild != null)
+                impactArea = impactChild.GetComponent<CircleCollider2D>();
+        }
+
+        if (impactArea != null)
+        {
+            extraImpactRadius = Mathf.Max(0f, impactArea.radius);
+            impactArea.isTrigger = true;
+            impactArea.enabled = false;
         }
     }
 
-    public void Initialize(Vector2 direction, float speed, int dmg, bool crit, ulong clientId)
+    private void LateUpdate()
     {
-        // Enforce four-way projectile travel even if a caller supplies a diagonal vector.
+        if (!isFlightVisualActive || !enableAOE)
+            return;
+
+        SyncImpactAreaFromFlight();
+    }
+
+    private void PrepareFlightAnimation(Vector2 direction)
+    {
+        if (animator == null)
+            return;
+
+        animator.ResetTrigger("Hit");
+        animator.Rebind();
+        animator.Update(0f);
+        animator.SetFloat("LastInputX", direction.x);
+        animator.SetFloat("LastInputY", direction.y);
+        animator.Update(0f);
+    }
+
+    public void Initialize(Vector2 direction, float speed, int dmg, bool crit, ulong clientId,
+        DamageSourceType source = DamageSourceType.Mage)
+    {
+        if (!IsServer || !IsSpawned) return;
         if (direction.sqrMagnitude < 0.0001f)
         {
             direction = Vector2.down;
@@ -65,24 +118,29 @@ public class ManaProjectile : NetworkBehaviour
             direction = direction.y >= 0f ? Vector2.up : Vector2.down;
         }
 
-        damage = dmg;
+        if (impactSequence != null)
+        {
+            StopCoroutine(impactSequence);
+            impactSequence = null;
+        }
+
+        if (impactArea != null)
+            impactArea.enabled = false;
+
+        damage = Mathf.Max(0, dmg);
         isCritical = crit;
+        damageSource = source;
         ownerClientId = clientId;
         hasHit = false;
         inUse = true;
 
-        ToggleVisualAndNetworkClientRpc(true);
+        PrepareFlightAnimation(direction);
+        isFlightVisualActive = true;
+        SyncImpactAreaFromFlight();
 
-        // THÊM ĐOẠN RESET ANIMATOR TẠI ĐÂY
-        if (animator != null)
-        {
-            animator.ResetTrigger("Hit"); // Xóa sạch trigger Hit cũ nếu còn lưu
-            animator.Rebind();            // Đưa Animator về trạng thái ban đầu của clip bay
-            animator.Update(0f);          // Cập nhật ngay lập tức frame đầu tiên
-
-            animator.SetFloat("LastInputX", direction.x);
-            animator.SetFloat("LastInputY", direction.y);
-        }
+        // Server physics must work even on a dedicated server (no local ClientRpc).
+        if (flightCollider != null) flightCollider.enabled = true;
+        ToggleVisualAndNetworkClientRpc(true, direction);
 
         float finalSpeed = speed > 0 ? speed : defaultProjectileSpeed;
         rb.linearVelocity = direction * finalSpeed;
@@ -91,104 +149,214 @@ public class ManaProjectile : NetworkBehaviour
         Invoke(nameof(DeactivateProjectile), lifeTime);
     }
 
-    // Keep pooled NetworkObjects active. Deactivating the GameObject after Spawn
-    // can prevent the object/RPC lifecycle from being observed by remote clients.
     public void DeactivateForPool()
     {
         if (!IsServer) return;
 
         inUse = false;
         hasHit = true;
+        isFlightVisualActive = false;
         CancelInvoke(nameof(DeactivateProjectile));
+
+        if (impactSequence != null)
+        {
+            StopCoroutine(impactSequence);
+            impactSequence = null;
+        }
+
         rb.linearVelocity = Vector2.zero;
 
-        if (boxCollider != null) boxCollider.enabled = false;
-        ToggleVisualAndNetworkClientRpc(false);
+        if (flightCollider != null) flightCollider.enabled = false;
+        if (impactArea != null) impactArea.enabled = false;
+        ToggleVisualAndNetworkClientRpc(false, Vector2.zero);
     }
 
-    public void InitializeAndActivate(Vector2 direction, float speed, int dmg, bool crit, ulong clientId)
+    public void InitializeAndActivate(Vector2 direction, float speed, int dmg, bool crit, ulong clientId,
+        DamageSourceType source = DamageSourceType.Mage)
     {
-        Initialize(direction, speed, dmg, crit, clientId);
+        Initialize(direction, speed, dmg, crit, clientId, source);
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (!IsServer || !inUse || hasHit || collision == null) return;
+        if (!IsServer || !inUse || hasHit || collision == null)
+            return;
 
-        // Decor: chỉ Tilemap blocker (không phải Trigger) mới làm đạn nổ.
-        // Decor Trigger luôn cho phép đạn đi xuyên, kể cả khi có trong targetLayer.
         if (collision.gameObject.layer == decorLayer)
         {
             if (collision.isTrigger || !IsDecorTilemapCollider(collision))
                 return;
 
-            BeginImpact(null, null); // Nổ tại tường, KHÔNG gây damage cho Enemy.
+            BeginImpact(null);
             return;
         }
 
-        // Giữ nguyên logic va chạm các layer mục tiêu đã cấu hình.
         if ((targetLayer.value & (1 << collision.gameObject.layer)) == 0)
             return;
 
         Enemy enemy = collision.GetComponentInParent<Enemy>();
-        Transform attackerTransform = null;
-
         if (enemy != null && !enemy.IsDead && enemy.netHealth.Value > 0)
         {
-            if (NetworkManager.Singleton != null &&
-                NetworkManager.Singleton.ConnectedClients.TryGetValue(ownerClientId, out var client) &&
-                client.PlayerObject != null)
-            {
-                attackerTransform = client.PlayerObject.transform;
-            }
-
-            BeginImpact(enemy, attackerTransform);
+            BeginImpact(enemy);
         }
         else
         {
-            BeginImpact(null, null);
+            BeginImpact(null);
         }
     }
 
     private static bool IsDecorTilemapCollider(Collider2D collider)
     {
-        // Khi Tilemap dùng Composite, collider vật lý nhận được sẽ là CompositeCollider2D.
         return collider is TilemapCollider2D ||
                (collider is CompositeCollider2D &&
                 collider.GetComponent<TilemapCollider2D>() != null);
     }
 
-    private void BeginImpact(Enemy enemy, Transform attackerTransform)
+    private void BeginImpact(Enemy directTarget)
     {
+        if (!IsServer || hasHit || !inUse)
+            return;
+
+        SyncImpactAreaFromFlight();
         hasHit = true;
+        isFlightVisualActive = false;
+
         CancelInvoke(nameof(DeactivateProjectile));
-        StartCoroutine(HandleHitSequence(enemy, attackerTransform));
+        impactSequence = StartCoroutine(HandleHitSequence(directTarget));
     }
 
-    private IEnumerator HandleHitSequence(Enemy enemy, Transform attackerTransform)
+    private void SyncImpactAreaFromFlight()
+    {
+        if (!enableAOE || flightCollider == null || impactArea == null)
+            return;
+
+        impactArea.offset = flightCollider.offset;
+
+        float halfWidth = Mathf.Abs(flightCollider.size.x) * 0.5f;
+        float halfHeight = Mathf.Abs(flightCollider.size.y) * 0.5f;
+        impactArea.radius = Mathf.Sqrt(halfWidth * halfWidth + halfHeight * halfHeight)
+                          + extraImpactRadius;
+    }
+
+    private IEnumerator HandleHitSequence(Enemy directTarget)
     {
         rb.linearVelocity = Vector2.zero;
-        if (boxCollider != null) boxCollider.enabled = false;
+        if (flightCollider != null)
+            flightCollider.enabled = false;
 
-        PlayHitAnimationClientRpc();
+        ApplyImpactDamage(directTarget);
 
-        if (enemy != null)
-        {
-            enemy.TakeDamage(damage, DamageSourceType.Mage, attackerTransform, isCritical, false);
-        }
+        Vector2 impactOffset = impactArea != null
+            ? impactArea.offset
+            : Vector2.zero;
+        float impactRadius = impactArea != null
+            ? impactArea.radius
+            : 0f;
+
+        PlayHitAnimationClientRpc(impactOffset, impactRadius);
 
         yield return new WaitForSeconds(hitAnimationDuration);
 
+        impactSequence = null;
         DeactivateProjectile();
     }
 
-    [ClientRpc]
-    private void PlayHitAnimationClientRpc()
+    private void ApplyImpactDamage(Enemy directTarget)
     {
-        if (animator != null)
+        if (!IsServer)
+            return;
+
+        enemiesDamagedThisImpact.Clear();
+        Transform attacker = ResolveAttackerTransform();
+
+        DamageEnemyOnce(directTarget, damage, attacker);
+
+        if (!enableAOE)
+            return;
+
+        if (impactArea == null)
         {
-            animator.SetTrigger("Hit");
+            if (!hasWarnedMissingImpactArea)
+            {
+                hasWarnedMissingImpactArea = true;
+                Debug.LogWarning(
+                    "[ManaProjectile] Thieu child ImpactArea/CircleCollider2D: chi gay damage trung truc tiep, khong co AOE.",
+                    this);
+            }
+            return;
         }
+
+        impactArea.enabled = true;
+        try
+        {
+            Physics2D.SyncTransforms();
+
+            ContactFilter2D filter = new ContactFilter2D();
+            filter.SetLayerMask(targetLayer);
+            filter.useTriggers = true;
+
+            impactResults.Clear();
+            Physics2D.OverlapCollider(impactArea, filter, impactResults);
+
+            float multiplier = Mathf.Clamp01(splashDamageMultiplier);
+            if (multiplier <= 0f || damage <= 0)
+                return;
+
+            int splashDamage = Mathf.Max(1, Mathf.RoundToInt(damage * multiplier));
+
+            foreach (Collider2D hitCollider in impactResults)
+            {
+                if (hitCollider == null)
+                    continue;
+
+                Enemy enemy = hitCollider.GetComponentInParent<Enemy>();
+                DamageEnemyOnce(enemy, splashDamage, attacker);
+            }
+        }
+        finally
+        {
+            impactArea.enabled = false;
+            impactResults.Clear();
+        }
+    }
+
+    private void DamageEnemyOnce(Enemy enemy, int amount, Transform attacker)
+    {
+        if (enemy == null || enemy.IsDead || enemy.netHealth.Value <= 0 || amount <= 0)
+            return;
+
+        if (!enemiesDamagedThisImpact.Add(enemy))
+            return;
+
+        enemy.TakeDamage(amount, damageSource, attacker, isCritical, false);
+    }
+
+    private Transform ResolveAttackerTransform()
+    {
+        if (NetworkManager.Singleton != null &&
+            NetworkManager.Singleton.ConnectedClients.TryGetValue(ownerClientId, out var client) &&
+            client.PlayerObject != null)
+        {
+            return client.PlayerObject.transform;
+        }
+
+        return null;
+    }
+
+    [ClientRpc]
+    private void PlayHitAnimationClientRpc(Vector2 impactOffset, float impactRadius)
+    {
+        isFlightVisualActive = false;
+        if (flightCollider != null) flightCollider.enabled = false;
+        if (impactArea != null)
+        {
+            impactArea.offset = impactOffset;
+            impactArea.radius = impactRadius;
+            impactArea.enabled = false;
+        }
+
+        if (animator != null)
+            animator.SetTrigger("Hit");
     }
 
     private void DeactivateProjectile()
@@ -196,27 +364,38 @@ public class ManaProjectile : NetworkBehaviour
         if (!IsServer || !inUse) return;
         inUse = false;
         hasHit = true;
+        isFlightVisualActive = false;
         CancelInvoke(nameof(DeactivateProjectile));
 
         rb.linearVelocity = Vector2.zero;
-        if (boxCollider != null) boxCollider.enabled = false;
+        if (flightCollider != null) flightCollider.enabled = false;
+        if (impactArea != null) impactArea.enabled = false;
 
-        ToggleVisualAndNetworkClientRpc(false);
+        ToggleVisualAndNetworkClientRpc(false, Vector2.zero);
     }
 
     [ClientRpc]
-    private void ToggleVisualAndNetworkClientRpc(bool isActive)
+    private void ToggleVisualAndNetworkClientRpc(bool isActive, Vector2 direction)
     {
         if (isActive)
         {
             gameObject.SetActive(true);
-            if (boxCollider != null) boxCollider.enabled = true;
+            if (!IsServer)
+                PrepareFlightAnimation(direction);
+
+            isFlightVisualActive = true;
+            if (flightCollider != null) flightCollider.enabled = true;
+            if (impactArea != null) impactArea.enabled = false;
             if (spriteRenderer != null) spriteRenderer.enabled = true;
+
+            SyncImpactAreaFromFlight();
         }
         else
         {
+            isFlightVisualActive = false;
             if (spriteRenderer != null) spriteRenderer.enabled = false;
-            if (boxCollider != null) boxCollider.enabled = false;
+            if (flightCollider != null) flightCollider.enabled = false;
+            if (impactArea != null) impactArea.enabled = false;
         }
     }
 }

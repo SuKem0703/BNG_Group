@@ -61,6 +61,7 @@ public class PlayerBuffController : NetworkBehaviour
 
             case EffectService.CloverBuffID:
             case EffectService.FeatherBuffID:
+            case EffectService.HeartBuffID:
                 ApplySelfBuff(skill, rank);
                 break;
 
@@ -131,9 +132,15 @@ public class PlayerBuffController : NetworkBehaviour
         if (core.classController == null)
             return;
 
-        // Giữ nguyên giới hạn Clover cho Knight.
         if (skill.effectID == EffectService.CloverBuffID &&
             !core.classController.IsKnightActive)
+        {
+            return;
+        }
+
+        if (skill.effectID == EffectService.HeartBuffID &&
+            core.classController.GetCurrentClassType() !=
+            PlayerClassType.Mage)
         {
             return;
         }
@@ -201,6 +208,7 @@ public class PlayerBuffController : NetworkBehaviour
 
             case EffectService.CloverBuffID:
             case EffectService.FeatherBuffID:
+            case EffectService.HeartBuffID:
                 core.playerVFX.PlayBuffActivationVFX(effectID);
                 break;
         }

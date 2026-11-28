@@ -17,15 +17,24 @@ MonoBehaviour:
   skillName: Magic_Lv30
   description: Magic_Lv30
   skillIcon: {fileID: 21300000, guid: e87aea6ed2d7f1e4f8fdc78dce18dc97, type: 3}
-  skillType: 0
-  lvlReq: 30
+  skillType: 1
+  skillElement: 1
+  isSharedSkill: 0
+  lvlReq: 10
   playerAscensionRankReqToUnlock: 3
   skillReqToUnlock: {fileID: 11400000, guid: 1c5dd713b03ee0749a2e9457c1fd20bd, type: 2}
-  skillRankReqToUnlock: 10
+  skillRankReqToUnlock: 1
   maxRank: 20
-  baseValue: 0.05
-  maxRankValue: 1
-  baseManaCost: 20
+  baseValue: 1
+  maxRankValue: 2.5
+  effectID: 
+  activeExecution: 1
+  projectileConfig: {fileID: 11400000, guid: 18ff6a78c26a58248bbdccc5282bf093, type: 2}
+  baseManaCost: 0
   manaCostIncreasePerRank: 2
-  baseCooldown: 10
-  minCooldown: 5
+  baseCooldown: 1
+  minCooldown: 0.5
+  baseSecondaryValue: 0
+  maxRankSecondaryValue: 0
+  baseEffectDuration: 10
+  maxRankEffectDuration: 10

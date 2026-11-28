@@ -46,6 +46,7 @@ public class PlayerStats : NetworkBehaviour
     private float effectCritRate;
     private float effectCritDamageBonus;
     private float effectMoveSpeedRatio;
+    private float effectMagicDamageRatio;
 
     // Stats from equipment
     private int bonusSTR, bonusDEX, bonusCON, bonusINT;
@@ -93,7 +94,7 @@ public class PlayerStats : NetworkBehaviour
     public int finalCON => CON + bonusCON + effectCON;
     public int finalINT => INT + bonusINT + effectINT;
     public int finalPhysicalAttack => Mathf.FloorToInt(basePhysicalAttack + bonusPhysicalAttack);
-    public int finalMagicAttack => Mathf.FloorToInt(baseMagicAttack + bonusMagicAttack);
+    public int finalMagicAttack => Mathf.Max(0, Mathf.FloorToInt((baseMagicAttack + bonusMagicAttack) * (1f + effectMagicDamageRatio)));
     public float finalCritRate => Mathf.Clamp( baseCritRate + bonusCritRate + effectCritRate, 0f, 100f);
     public float finalCritDamageBonus => Mathf.Max( 0f, 0.50f + baseCritDamage + effectCritDamageBonus);
     public float finalCritDamageMultiplier => 1f + finalCritDamageBonus;
@@ -318,6 +319,12 @@ public class PlayerStats : NetworkBehaviour
         effectMoveSpeedRatio += moveSpeedFraction;
         effectDodgeRate += dodgeRatePoints;
 
+        OnStatsUpdated?.Invoke();
+    }
+
+    public void ModifyEffectMagicDamage(float amount)
+    {
+        effectMagicDamageRatio += amount;
         OnStatsUpdated?.Invoke();
     }
 

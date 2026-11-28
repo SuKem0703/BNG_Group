@@ -24,6 +24,39 @@ public enum SkillElement
     ThienTuong = 4
 }
 
+// Keep Buff = 0 for all existing SkillData assets.
+public enum ActiveSkillExecution
+{
+    Buff = 0,
+    Projectile = 1
+}
+
+public enum ProjectileDamageScaling
+{
+    Physical = 0,
+    Magical = 1
+}
+
+[System.Serializable]
+public struct ProjectileSpawnOffsets
+{
+    public Vector2 up;
+    public Vector2 down;
+    public Vector2 left;
+    public Vector2 right;
+
+    public Vector2 GetOffset(Vector2 direction)
+    {
+        if (direction.sqrMagnitude < 0.0001f)
+            return down;
+
+        if (Mathf.Abs(direction.x) > Mathf.Abs(direction.y))
+            return direction.x >= 0f ? right : left;
+
+        return direction.y >= 0f ? up : down;
+    }
+}
+
 [CreateAssetMenu(
     fileName = "new modifier skill",
     menuName = "Skill Tree/Ranked Modifier Skill"
@@ -60,6 +93,16 @@ public class SkillData : ScriptableObject
 
     [Header("Runtime Effect")]
     public string effectID;
+    public ActiveSkillExecution activeExecution = ActiveSkillExecution.Buff;
+
+    [Header("Projectile Configuration")]
+    public ProjectileSkillConfig projectileConfig;
+
+    public bool IsProjectileSkill => skillType == SkillType.Active &&
+        activeExecution == ActiveSkillExecution.Projectile;
+
+    // Projectile damage multiplier = GetSkillValue(rank), e.g. 2.5 = 250%.
+
 
     [Header("Resources & Cooldown")]
     public float baseManaCost = 20f;

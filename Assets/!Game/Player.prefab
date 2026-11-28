@@ -177,6 +177,50 @@ MonoBehaviour:
   - {x: 0.5, y: -0.5, z: 0}
   - {x: 0.5, y: 0.5, z: 0}
   - {x: -0.5, y: 0.5, z: 0}
+--- !u!1 &3737906325046944841
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 170248429577827006}
+  - component: {fileID: 4482138388576682814}
+  m_Layer: 3
+  m_Name: GameObject
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &170248429577827006
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3737906325046944841}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 553821683748399288}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4482138388576682814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3737906325046944841}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60c1878ec62e7a940835372ee148ec18, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SkillProjectilePool
 --- !u!1 &4124226464492579885
 GameObject:
   m_ObjectHideFlags: 0
@@ -667,6 +711,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4458420004877539431}
+  - {fileID: 170248429577827006}
   m_Father: {fileID: 8599477992676078165}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &7926552598545410266
@@ -693,6 +738,8 @@ MonoBehaviour:
     prefab: {fileID: 3057400957946558601, guid: d161419dabe031e4e87f459627a2d4d4, type: 3}
   - effectID: BUFF_CLOVER
     prefab: {fileID: 4159043844292293224, guid: 018da8a1360bcbf44a6e6669cb90d0a1, type: 3}
+  - effectID: BUFF_HEART
+    prefab: {fileID: 6264576542623923418, guid: a7966d4995383b24993c2f59524147d5, type: 3}
 --- !u!1 &5610671550204279734
 GameObject:
   m_ObjectHideFlags: 0
@@ -1340,6 +1387,7 @@ GameObject:
   - component: {fileID: 4586953363769722179}
   - component: {fileID: 2714117746525753295}
   - component: {fileID: 5323456099824822256}
+  - component: {fileID: 1227441072384619285}
   - component: {fileID: -3181974643858917946}
   - component: {fileID: 180357288839205530}
   - component: {fileID: 4105975544014696189}
@@ -1788,8 +1836,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   ShowTopMostFoldoutHeaderGroup: 1
   core: {fileID: 4105975544014696189}
-  healingBuffDuration: 10
-  cloverBuffDuration: 12
+--- !u!114 &1227441072384619285
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7053962648512897917}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 712f9c4d54313ac4ab641c17fbda251f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerSkillProjectileController
+  ShowTopMostFoldoutHeaderGroup: 1
+  core: {fileID: 4105975544014696189}
+  knightTargetSelector: {fileID: 8363902136144710776}
+  mageTargetSelector: {fileID: 7736977994014315738}
+  knightFirePoint: {fileID: 1022757773378672755}
+  mageFirePoint: {fileID: 1445368280158805956}
 --- !u!114 &-3181974643858917946
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1838,6 +1902,7 @@ MonoBehaviour:
   classController: {fileID: 2281157301833218261}
   playerVFX: {fileID: 7926552598545410266}
   buffController: {fileID: 5323456099824822256}
+  skillProjectileController: {fileID: 1227441072384619285}
 --- !u!1 &8304542053625197770
 GameObject:
   m_ObjectHideFlags: 0
@@ -1956,12 +2021,12 @@ MonoBehaviour:
   animator: {fileID: 5592546058136567945}
   projectilePrefab: {fileID: 8199765309185903699, guid: 90248e4fad8a3b449ba8c1a49fe33f10, type: 3}
   firePoint: {fileID: 1445368280158805956}
-  projectileSpeed: 10
+  projectileSpeed: 15
   attackManaCost: 1
   mageDamageMultiplier: 1.5
   core: {fileID: 4105975544014696189}
   targetSelector: {fileID: 7736977994014315738}
-  poolSize: 10
+  poolSize: 5
 --- !u!95 &5592546058136567945
 Animator:
   serializedVersion: 7

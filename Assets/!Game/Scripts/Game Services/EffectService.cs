@@ -13,6 +13,7 @@ public class EffectService : MonoBehaviour
     public const string BurnFireID = "BURN_FIRE";
     public const string CloverBuffID = "BUFF_CLOVER";
     public const string FeatherBuffID = "BUFF_FEATHER";
+    public const string HeartBuffID = "BUFF_HEART";
     public static EffectService Instance { get; private set; }
 
     public class EffectData
@@ -233,6 +234,13 @@ public class EffectService : MonoBehaviour
                     );
                 }
                 break;
+
+            case HeartBuffID:
+                if (stats != null)
+                {
+                    stats.ModifyEffectMagicDamage(data.value);
+                }
+                break;
         }
     }
 
@@ -295,6 +303,10 @@ public class EffectService : MonoBehaviour
                     -data.value,
                     -data.secondaryValue * 100f
                 );
+                break;
+
+            case HeartBuffID:
+                stats.ModifyEffectMagicDamage(-data.value);
                 break;
         }
     }

@@ -58,6 +58,15 @@ public class PlayerAnimatorHandler : MonoBehaviour
     {
         if (playerCore.playerMovement == null || playerCore.playerVitals == null || animator == null) return;
 
+        if (playerCore.playerVFX != null && playerCore.playerVFX.IsCasting)
+        {
+            animator.SetBool("isWalking", false);
+            animator.SetBool("isRunning", false);
+            ResetIdleTimer();
+            ResetBlinkTimer();
+            return;
+        }
+
         Vector2 currentMove = playerCore.playerMovement.IsOwner ? playerCore.playerMovement.moveInput : playerCore.playerMovement.netMoveInput.Value;
         bool currentRun = playerCore.playerMovement.IsOwner ? playerCore.playerMovement.isRunning : playerCore.playerMovement.netIsRunning.Value;
         Vector2 currentLast = playerCore.playerMovement.netLastInput.Value;

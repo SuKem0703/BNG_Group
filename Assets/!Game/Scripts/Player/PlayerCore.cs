@@ -120,6 +120,23 @@ public class PlayerCore : NetworkBehaviour
         buffController.RequestBuff(skillID, rank);
     }
 
+    [SerializeField]
+    private PlayerSkillProjectileController skillProjectileController;
+
+    public PlayerSkillProjectileController SkillProjectiles
+    {
+        get
+        {
+            if (skillProjectileController == null)
+            {
+                skillProjectileController =
+                    GetComponent<PlayerSkillProjectileController>();
+            }
+
+            return skillProjectileController;
+        }
+    }
+
     // ==========================================
     // TRANSFORM GATEWAY
     // ==========================================

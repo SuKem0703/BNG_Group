@@ -25,9 +25,16 @@ public class PlayerVFXController : MonoBehaviour
     private string pendingSkillID;
     private int pendingSkillRank;
     private PlayerClassType pendingClass;
+    private Vector2 pendingProjectileDirection;
 
     private static readonly int IsCastingHash =
         Animator.StringToHash("isCasting");
+
+    [Header("Casting Animation State")]
+    private const string knightCastingStatePath = "Base Layer.Casting";
+    private const string mageCastingStatePath = "Base Layer.Casting";
+
+    private Animator activeCastingAnimator;
 
     // Cooldown được lưu tại Player, không lưu trong Hotbar UI.
     private struct SkillCooldownState
@@ -193,9 +200,34 @@ public class PlayerVFXController : MonoBehaviour
             return false;
 
         StartCastingVisual();
+
+        if (!isCasting)
+            return false;
+
         core.SyncCastingServerRpc(true);
 
         return true;
+    }
+
+    private static bool IsSupportedActiveSkill(SkillData skill)
+    {
+        if (skill == null || skill.skillType != SkillType.Active)
+            return false;
+
+        if (skill.IsProjectileSkill)
+        {
+            ProjectileSkillConfig config = skill.projectileConfig;
+
+            return config != null &&
+                   config.projectilePrefab != null &&
+                   config.projectilePrefab.GetComponent<ManaProjectile>() != null;
+        }
+
+        return skill.activeExecution == ActiveSkillExecution.Buff &&
+            (skill.effectID == EffectService.HealRegenID ||
+             skill.effectID == EffectService.CloverBuffID ||
+             skill.effectID == EffectService.FeatherBuffID ||
+             skill.effectID == EffectService.HeartBuffID);
     }
 
     // Được Hotbar sử dụng.
@@ -211,10 +243,7 @@ public class PlayerVFXController : MonoBehaviour
             return false;
         }
 
-        bool isSupported =
-    skill.effectID == EffectService.HealRegenID ||
-    skill.effectID == EffectService.CloverBuffID ||
-    skill.effectID == EffectService.FeatherBuffID;
+        bool isSupported = IsSupportedActiveSkill(skill);
 
         if (!isSupported)
         {
@@ -241,6 +270,22 @@ public class PlayerVFXController : MonoBehaviour
 
         if (!skill.CanBeUsedBy(playerClass))
             return false;
+
+        Vector2 projectileDirection = Vector2.zero;
+        if (skill.IsProjectileSkill)
+        {
+            if (core.playerStats == null || !core.playerStats.CanAttack ||
+                core.SkillProjectiles == null ||
+                !core.SkillProjectiles.CanRequest(skill, rank, playerClass))
+                return false;
+
+            projectileDirection = core.SkillProjectiles.GetAimDirection(playerClass);
+        }
+        else if ((skill.effectID == EffectService.CloverBuffID && playerClass != PlayerClassType.Knight) ||
+                 (skill.effectID == EffectService.HeartBuffID && playerClass != PlayerClassType.Mage))
+        {
+            return false;
+        }
 
         // Kiểm tra cooldown trước khi cast.
         if (IsSkillOnCooldown(skill.skillID, playerClass))
@@ -270,6 +315,21 @@ public class PlayerVFXController : MonoBehaviour
         pendingSkillID = skill.skillID;
         pendingSkillRank = rank;
         pendingClass = playerClass;
+        pendingProjectileDirection = projectileDirection;
+
+        if (skill.IsProjectileSkill)
+        {
+            if (core.playerMovement != null)
+                core.playerMovement.netLastInput.Value = projectileDirection;
+
+            if (activeCastingAnimator != null)
+            {
+                activeCastingAnimator.SetFloat("LookX", projectileDirection.x);
+                activeCastingAnimator.SetFloat("LookY", projectileDirection.y);
+                activeCastingAnimator.SetFloat("LastInputX", projectileDirection.x);
+                activeCastingAnimator.SetFloat("LastInputY", projectileDirection.y);
+            }
+        }
 
         return true;
     }
@@ -280,15 +340,43 @@ public class PlayerVFXController : MonoBehaviour
             return;
 
         Animator animator = GetCurrentAnimator();
-
-        if (animator == null)
+        if (animator == null || !animator.isActiveAndEnabled)
             return;
 
+        bool isKnight = core != null &&
+                        core.classController != null &&
+                        core.classController.IsKnightActive;
+
+        string castingStatePath = isKnight
+            ? knightCastingStatePath
+            : mageCastingStatePath;
+
+        if (string.IsNullOrWhiteSpace(castingStatePath))
+        {
+            Debug.LogError("[Casting] Casting state path chưa được cấu hình.", this);
+            return;
+        }
+
+        int castingStateHash = Animator.StringToHash(castingStatePath);
+        if (!animator.HasState(0, castingStateHash))
+        {
+            Debug.LogError(
+                $"[Casting] Không tìm thấy Animator state '{castingStatePath}' " +
+                $"trên Base Layer của {animator.name}. " +
+                "Hãy kiểm tra Casting Animation State trong Inspector.",
+                animator
+            );
+            return;
+        }
+
         isCasting = true;
+        activeCastingAnimator = animator;
 
         animator.SetBool(IsCastingHash, true);
         animator.SetBool("isWalking", false);
         animator.SetBool("isRunning", false);
+
+        animator.Play(castingStateHash, 0, 0f);
 
         if (core != null &&
             core.playerMovement != null &&
@@ -307,6 +395,7 @@ public class PlayerVFXController : MonoBehaviour
         string completedSkillID = pendingSkillID;
         int completedRank = pendingSkillRank;
         PlayerClassType completedClass = pendingClass;
+        Vector2 completedDirection = pendingProjectileDirection;
 
         StopCastingVisual();
 
@@ -344,10 +433,7 @@ public class PlayerVFXController : MonoBehaviour
             return;
         }
 
-        bool isSupported =
-    skill.effectID == EffectService.HealRegenID ||
-    skill.effectID == EffectService.CloverBuffID ||
-    skill.effectID == EffectService.FeatherBuffID;
+        bool isSupported = IsSupportedActiveSkill(skill);
 
         if (!isSupported)
             return;
@@ -355,7 +441,12 @@ public class PlayerVFXController : MonoBehaviour
         if (!skill.CanBeUsedBy(completedClass))
             return;
 
-        if (skill.effectID == EffectService.CloverBuffID && completedClass != PlayerClassType.Knight)
+        if (!skill.IsProjectileSkill && skill.effectID == EffectService.CloverBuffID && completedClass != PlayerClassType.Knight)
+        {
+            return;
+        }
+
+        if (!skill.IsProjectileSkill && skill.effectID == EffectService.HeartBuffID && completedClass != PlayerClassType.Mage)
         {
             return;
         }
@@ -368,6 +459,17 @@ public class PlayerVFXController : MonoBehaviour
         // Kiểm tra lại cooldown.
         if (IsSkillOnCooldown(completedSkillID, completedClass))
             return;
+
+        // Validate the projectile request before spending resources.
+        PlayerSkillProjectileController projectileController = null;
+        if (skill.IsProjectileSkill)
+        {
+            projectileController = core.SkillProjectiles;
+            if (core.playerStats == null || !core.playerStats.CanAttack ||
+                projectileController == null || !projectileController.IsSpawned ||
+                !projectileController.CanRequest(skill, completedRank, completedClass))
+                return;
+        }
 
         bool isKnight =
             completedClass == PlayerClassType.Knight;
@@ -388,14 +490,12 @@ public class PlayerVFXController : MonoBehaviour
             skill.GetCooldown(completedRank)
         );
 
-        core.RequestBuff(completedSkillID, completedRank);
+        if (skill.IsProjectileSkill)
+            projectileController.RequestProjectile(skill, completedRank, completedClass, completedDirection);
+        else
+            core.RequestBuff(completedSkillID, completedRank);
 
-        Debug.Log(
-            $"[Skill] {completedSkillID} | " +
-            $"Rank: {completedRank} | " +
-            $"MP: -{manaCost} | " +
-            $"Cooldown: {skill.GetCooldown(completedRank):F1}s"
-        );
+
     }
 
     // Dùng khi chết hoặc bị hủy Casting.
@@ -420,8 +520,13 @@ public class PlayerVFXController : MonoBehaviour
 
         pendingSkillID = null;
         pendingSkillRank = 0;
+        pendingProjectileDirection = Vector2.zero;
 
-        Animator animator = GetCurrentAnimator();
+        Animator animator = activeCastingAnimator != null
+            ? activeCastingAnimator
+            : GetCurrentAnimator();
+
+        activeCastingAnimator = null;
 
         if (animator != null)
             animator.SetBool(IsCastingHash, false);
@@ -479,22 +584,6 @@ public class PlayerVFXController : MonoBehaviour
 
             Destroy(activeHealingBuffVFX, duration);
         }
-    }
-
-    [ContextMenu("DEBUG - Start Casting")]
-    private void DebugStartCasting()
-    {
-        StopCastingVisual();
-        StartCastingVisual();
-
-        Animator animator = GetCurrentAnimator();
-
-        Debug.Log(
-            $"[Casting Debug] Animator: {animator?.name}, " +
-            $"VFX IsCasting: {isCasting}, " +
-            $"Animator IsCasting: " +
-            $"{animator?.GetBool(IsCastingHash)}"
-        );
     }
 
 
