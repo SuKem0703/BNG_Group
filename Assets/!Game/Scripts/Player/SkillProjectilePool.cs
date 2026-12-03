@@ -4,7 +4,7 @@ using Unity.Netcode.Components;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Shared server-side pool, one per scene. Each prefab has its own bucket.
+// Shared server-side pool for normal attacks and skills, one per scene.
 // Four initial instances are shared by all players, not four per player.
 public sealed class SkillProjectilePool : MonoBehaviour
 {
@@ -13,10 +13,22 @@ public sealed class SkillProjectilePool : MonoBehaviour
     private readonly Dictionary<GameObject, List<ManaProjectile>> buckets = new();
     private int sceneHandle;
 
+    public static SkillProjectilePool GetOrCreateFor(GameObject requester)
+    {
+        if (requester == null) return null;
+        Scene scene = requester.scene;
+        // Persistent players can be in the special DDOL scene.
+        // Never place scene-local projectiles in DDOL.
+        if (!scene.IsValid() || !scene.isLoaded || scene.name == "DontDestroyOnLoad")
+            scene = SceneManager.GetActiveScene();
+        return GetOrCreate(scene);
+    }
+
     public static SkillProjectilePool GetOrCreate(Scene scene)
     {
         NetworkManager manager = NetworkManager.Singleton;
-        if (manager == null || !manager.IsServer || !scene.IsValid() || !scene.isLoaded)
+        if (manager == null || !manager.IsServer || !manager.IsListening ||
+            !scene.IsValid() || !scene.isLoaded || scene.name == "DontDestroyOnLoad")
             return null;
         if (scenePools.TryGetValue(scene.handle, out var pool) && pool != null)
             return pool;
@@ -32,7 +44,8 @@ public sealed class SkillProjectilePool : MonoBehaviour
     public bool TryLaunch(GameObject prefab, Vector3 origin, Vector2 direction,
         float speed, int damage, bool crit, ulong clientId, DamageSourceType source)
     {
-        if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer || prefab == null ||
+        if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer ||
+            !NetworkManager.Singleton.IsListening || !gameObject.scene.isLoaded || prefab == null ||
             prefab.GetComponent<NetworkObject>() == null || prefab.GetComponent<ManaProjectile>() == null)
             return false;
 
@@ -90,8 +103,10 @@ public sealed class SkillProjectilePool : MonoBehaviour
             Destroy(go);
             return null;
         }
-        netObject.Spawn(true);
-        projectile.DeactivateForPool();
+        // Do not migrate scene-local projectiles when the active scene changes.
+        netObject.ActiveSceneSynchronization = false;
+        netObject.Spawn(true); // destroyWithScene
+        // ManaProjectile.OnNetworkSpawn initializes the idle state on all peers.
         return projectile;
     }
 

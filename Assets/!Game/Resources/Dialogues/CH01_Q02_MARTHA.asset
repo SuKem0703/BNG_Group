@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f2a72aeb33766d42868f6d9de333142, type: 3}
+  m_Name: CH01_Q02_MARTHA
+  m_EditorClassIdentifier: Assembly-CSharp::NPCDialogueData
+  typingSpeed: 0.035
+  autoProgressDelay: 1.5
+  dialogueLines:
+  - "Nh\u01B0ng m\u1ED9t hi\u1EC7p s\u0129 c\u0169ng c\u1EA7n \u0103n s\xE1ng, \u0111\xFAng
+    kh\xF4ng? M\u1EB9 \u0111\u1EC3 ph\u1EA7n con tr\xEAn b\xE0n \u0111\u1EA5y."
+  - "C\xE0 ri c\xF2n \u1EDF tr\xEAn b\xE0n \u0111\u1EA5y con. \u0102n l\xFAc c\xF2n
+    \u1EA5m m\u1EDBi ngon."
+  - "Ngon kh\xF4ng con?"
+  - "V\u1EADy l\u1EA7n t\u1EDBi con ph\u1EE5 m\u1EB9 n\u1EA5u nh\xE9."
+  - "\u0102n no r\u1ED3i th\xEC ra v\u01B0\u1EDDn v\u1EDBi m\u1EB9 nh\xE9."
+  autoProgressLines: 0000000000
+  endDialogueLines: 0001000001
+  quest: {fileID: 0}
+  questInProgressIndex: 1
+  questCompletedIndex: 2
+  noMoreQuestsIndex: 4
+  npcName: Martha
+  npcPortrait: {fileID: 0}
+  choices:
+  - dialogueIndex: 0
+    choices:
+    - "V\xE2ng! Con v\xE0o \u0103n ngay."
+    nextDialogueIndexes: 00000000
+    endDialogues: 01
+    specialActions: 00000000
+    specialTargetNames:
+    - 
+    giveQuest: 00
+  - dialogueIndex: 2
+    choices:
+    - "Ngon l\u1EAFm! M\u1EB9 l\xE0m m\xF3n n\xE0y th\xEC con \u0103n c\u1EA3 tu\u1EA7n
+      c\u0169ng \u0111\u01B0\u1EE3c."
+    nextDialogueIndexes: 03000000
+    endDialogues: 00
+    specialActions: 00000000
+    specialTargetNames:
+    - 
+    giveQuest: 00
+  - dialogueIndex: 3
+    choices:
+    - "\u1EDC\u2026 \u0111\u1EC3 con h\u1ECDc d\u1EA7n v\u1EADy."
+    nextDialogueIndexes: 00000000
+    endDialogues: 01
+    specialActions: 00000000
+    specialTargetNames:
+    - 
+    giveQuest: 00
+  hideWhenNotStarted: 0
+  hideWhenInProgress: 0
+  hideWhenCompleted: 0
+  hideWhenHandedIn: 0
+  triggerOnEnter_NotStarted: 0
+  triggerOnEnter_InProgress: 0
+  triggerOnEnter_Completed: 0
+  triggerOnEnter_NoMoreQuests: 0
+  autoGiveQuestOnEnd: 1

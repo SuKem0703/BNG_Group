@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.Netcode;
 
 public enum MapType
 {
@@ -26,11 +27,23 @@ public class AreaController : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (collision.CompareTag("Player"))
+        if (!collision.CompareTag("Player")) return;
+
+        NetworkManager manager = NetworkManager.Singleton;
+        if (manager != null && manager.IsListening)
         {
-            currentArea = this;
-            ActivateArea();
+            NetworkObject player = collision.GetComponentInParent<NetworkObject>();
+            if (player == null || !player.IsSpawned || !player.IsOwner) return;
         }
+
+        currentArea = this;
+        ActivateArea();
+    }
+
+    private void OnDestroy()
+    {
+        if (currentArea == this)
+            currentArea = null;
     }
 
     public void ActivateArea()

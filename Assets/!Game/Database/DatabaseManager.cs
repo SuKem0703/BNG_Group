@@ -12,9 +12,29 @@ public class DatabaseManager : MonoBehaviour
     private const bool EnableDevProfileAutoSelect = true;
 
     private string devProfileId;
+    private string selectedProfileId;
+
+    // MainMenu selection takes precedence over automatic Editor test selection.
+    public bool SetActiveProfileId(string profileId)
+    {
+        if (string.IsNullOrWhiteSpace(profileId))
+        {
+            Debug.LogError("[ProfileTrace] Không thể chọn ProfileId rỗng.");
+            return false;
+        }
+
+        selectedProfileId = profileId;
+        PlayerPrefs.SetString("CurrentProfileId", profileId);
+        PlayerPrefs.Save();
+        Debug.Log($"[ProfileTrace] MainMenu selected={profileId}, dev={devProfileId}, active={GetActiveProfileId()}");
+        return true;
+    }
 
     public string GetActiveProfileId()
     {
+        if (!string.IsNullOrEmpty(selectedProfileId))
+            return selectedProfileId;
+
 #if UNITY_EDITOR
         if (EnableDevProfileAutoSelect)
             return devProfileId ?? "";

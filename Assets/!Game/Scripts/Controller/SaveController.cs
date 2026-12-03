@@ -74,7 +74,11 @@ public class SaveController : MonoBehaviour
     private void OnDestroy()
     {
         PlayerCore.OnPlayerSpawned -= HandlePlayerSpawned;
-        if (Instance == this) Instance = null;
+
+        LocalizationManager.OnLanguageChanged -= UpdateUIDText;
+
+        if (Instance == this)
+            Instance = null;
     }
 
     void Start()
@@ -156,11 +160,21 @@ public class SaveController : MonoBehaviour
         {
             if (playerCore == null)
             {
-                if (NetworkManager.Singleton.LocalClient != null && NetworkManager.Singleton.LocalClient.PlayerObject != null)
+                var localClient = NetworkManager.Singleton.LocalClient;
+
+                if (localClient != null &&
+                    localClient.PlayerObject != null)
                 {
-                    playerCore = NetworkManager.Singleton.LocalClient.PlayerObject.GetComponent<PlayerCore>();
+                    playerCore = localClient.PlayerObject
+                        .GetComponent<PlayerCore>();
                 }
             }
+
+            if (uiAdapter == null)
+            {
+                uiAdapter = FindFirstObjectByType<SaveAdapter>();
+            }
+
             yield return null;
         }
 
@@ -209,6 +223,9 @@ public class SaveController : MonoBehaviour
 
         yield return new WaitForSecondsRealtime(0.5f);
         HideMainLoadingScreen();
+
+        DiscordController.Instance?.BeginGameplay();
+
         OnDataLoaded?.Invoke();
 
         if (DeathService.IsRespawningFlag)

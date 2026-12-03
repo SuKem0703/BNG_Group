@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f2a72aeb33766d42868f6d9de333142, type: 3}
+  m_Name: CH01_Q03_MARTHA
+  m_EditorClassIdentifier: Assembly-CSharp::NPCDialogueData
+  typingSpeed: 0.035
+  autoProgressDelay: 1.5
+  dialogueLines:
+  - "Elric, h\xF4m nay con c\xF3 \u0111\u1ECBnh \u0111i \u0111\xE2u kh\xF4ng?"
+  - "N\u1EBFu kh\xF4ng b\u1EADn th\xEC gi\xFAp m\u1EB9 gieo m\u1EA5y h\u1EA1t Hoa
+    H\u01B0\u1EDBng D\u01B0\u01A1ng nh\xE9. M\u1EB9 v\u1EEBa chu\u1EA9n b\u1ECB \u0111\u1EA5t
+    xong."
+  - "\u1EEA. M\u1ED7i khi nh\xECn ch\xFAng, m\u1EB9 l\u1EA1i th\u1EA5y khu v\u01B0\u1EDDn
+    s\xE1ng s\u1EE7a h\u01A1n h\u1EB3n."
+  - "Th\u1EBF th\xEC m\u1EB9 tr\xF4ng c\u1EADy v\xE0o con \u0111\u1EA5y."
+  - "Kh\xF4ng c\u1EA7n v\u1ED9i \u0111\xE2u con. Gieo t\u1EEBng h\u1EA1t m\u1ED9t
+    v\xE0o ch\u1ED7 m\u1EB9 \u0111\xE3 chu\u1EA9n b\u1ECB nh\xE9."
+  - "\u0110\u1EB9p l\u1EAFm. Ph\u1EA7n c\xF2n l\u1EA1i c\u1EE9 c\u1EA5t \u0111i,
+    h\xF4m kh\xE1c m\xECnh tr\u1ED3ng ti\u1EBFp."
+  - "Khi hoa n\u1EDF, m\u1EB9 con m\xECnh c\xF9ng ng\u1EAFm nh\xE9."
+  autoProgressLines: 00000000000000
+  endDialogueLines: 00000001010001
+  quest: {fileID: 0}
+  questInProgressIndex: 4
+  questCompletedIndex: 5
+  noMoreQuestsIndex: 6
+  npcName: Martha
+  npcPortrait: {fileID: 0}
+  choices:
+  - dialogueIndex: 0
+    choices:
+    - "Ch\u1EAFc con s\u1EBD luy\u1EC7n ki\u1EBFm m\u1ED9t l\xE1t. Sao th\u1EBF m\u1EB9?"
+    nextDialogueIndexes: 01000000
+    endDialogues: 00
+    specialActions: 00000000
+    specialTargetNames:
+    - 
+    giveQuest: 00
+  - dialogueIndex: 1
+    choices:
+    - "M\u1EB9 th\xEDch Hoa H\u01B0\u1EDBng D\u01B0\u01A1ng \u0111\u1EBFn v\u1EADy
+      sao?"
+    nextDialogueIndexes: 02000000
+    endDialogues: 00
+    specialActions: 00000000
+    specialTargetNames:
+    - 
+    giveQuest: 00
+  - dialogueIndex: 2
+    choices:
+    - "V\u1EADy con s\u1EBD tr\u1ED3ng th\u1EADt nhi\u1EC1u. \u0110\u1EBFn l\xFAc
+      n\u1EDF hoa, c\u1EA3 nh\xE0 m\xECnh s\u1EBD v\xE0ng r\u1EF1c cho xem."
+    nextDialogueIndexes: 03000000
+    endDialogues: 00
+    specialActions: 00000000
+    specialTargetNames:
+    - 
+    giveQuest: 00
+  - dialogueIndex: 5
+    choices:
+    - "Con mong \u0111\u1EBFn ng\xE0y ch\xFAng n\u1EDF hoa qu\xE1."
+    nextDialogueIndexes: 00000000
+    endDialogues: 01
+    specialActions: 00000000
+    specialTargetNames:
+    - 
+    giveQuest: 00
+  hideWhenNotStarted: 0
+  hideWhenInProgress: 0
+  hideWhenCompleted: 0
+  hideWhenHandedIn: 0
+  triggerOnEnter_NotStarted: 0
+  triggerOnEnter_InProgress: 0
+  triggerOnEnter_Completed: 0
+  triggerOnEnter_NoMoreQuests: 0
+  autoGiveQuestOnEnd: 1

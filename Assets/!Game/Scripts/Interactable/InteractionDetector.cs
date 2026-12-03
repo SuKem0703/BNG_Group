@@ -75,9 +75,14 @@ public class InteractionDetector : NetworkBehaviour
 
     public void OnInteract(InputAction.CallbackContext context)
     {
-        if (!IsOwner) return;
+        if (!IsOwner || !context.performed) return;
 
-        if (!context.performed) return;
+        if (GameStateManager.IsDialogueActive)
+        {
+            var dialogue = DialogueController.instance;
+            if (dialogue != null) dialogue.NextLine();
+            return;
+        }
 
         if (IsInBattle) return;
 

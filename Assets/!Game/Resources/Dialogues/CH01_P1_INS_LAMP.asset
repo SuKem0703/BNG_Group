@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59b366e6022b8614985e2aa3d435fb24, type: 3}
+  m_Name: CH01_P1_INS_LAMP
+  m_EditorClassIdentifier: Assembly-CSharp::MonologueData
+  typingSpeed: 0.035
+  autoProgressDelay: 1.5
+  dialogueLines:
+  - "M\u1EB9 th\u01B0\u1EDDng th\u1EAFp \u0111\xE8n n\xE0y khi tr\u1EDDi t\u1ED1i.
+    \u0110i t\u1EEB xa \u0111\xE3 bi\u1EBFt \u0111\u01B0\u1EDDng v\u1EC1 nh\xE0 r\u1ED3i."
+  autoProgressLines: 00
+  endDialogueLines: 01
+  quest: {fileID: 0}
+  questInProgressIndex: 0
+  questCompletedIndex: 0
+  noMoreQuestsIndex: 0
+  triggerQuestAtEnd: 0
+  handleQuestAtEnd: 0

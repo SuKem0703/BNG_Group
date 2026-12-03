@@ -27,6 +27,7 @@ public class DialogueController : MonoBehaviour
 
     private bool isTyping;
     private bool isPlayerTalking;
+    private bool waitingForChoice;
     private string currentTypingText;
 
     private Action pendingChoiceLogic;
@@ -42,7 +43,7 @@ public class DialogueController : MonoBehaviour
 
     private void Start()
     {
-        dialoguePanel.SetActive(false);
+        if (currentDialogue == null) dialoguePanel.SetActive(false);
     }
 
     public void StartDialogue(BaseDialogueData dialogue, int startIndex, string pName, Sprite pPortrait, string speakerName, Sprite speakerPortrait, Action onEnded)
@@ -98,48 +99,38 @@ public class DialogueController : MonoBehaviour
 
     public void NextLine()
     {
-        if (isPlayerTalking)
-        {
-            if (isTyping)
-            {
-                StopAllCoroutines();
-                dialogueText.text = currentTypingText;
-                isTyping = false;
-                if (continueIndicator != null) continueIndicator.gameObject.SetActive(true);
-            }
-            else
-            {
-                pendingChoiceLogic?.Invoke();
-            }
+        // Hộp xác nhận ngủ cũng sử dụng IsDialogueActive.
+        if (!GameStateManager.IsDialogueActive || currentDialogue == null || dialoguePanel == null ||
+            !dialoguePanel.activeInHierarchy || waitingForChoice)
             return;
-        }
 
+        // Hủy cả thời gian chờ tự chuyển của dòng cũ.
+        StopAllCoroutines();
         if (isTyping)
         {
-            StopAllCoroutines();
             dialogueText.text = currentTypingText;
             isTyping = false;
             if (continueIndicator != null) continueIndicator.gameObject.SetActive(true);
             return;
         }
 
+        if (isPlayerTalking)
+        {
+            pendingChoiceLogic?.Invoke();
+            return;
+        }
+
         if (continueIndicator != null) continueIndicator.gameObject.SetActive(false);
         ClearChoices();
 
-        if (currentDialogue.endDialogueLines != null && currentDialogue.dialogueLines.Length > dialogueIndex && currentDialogue.endDialogueLines[dialogueIndex])
+        if (currentDialogue.endDialogueLines != null && dialogueIndex < currentDialogue.endDialogueLines.Length &&
+            currentDialogue.endDialogueLines[dialogueIndex])
         {
             EndDialogue();
             return;
         }
 
-        foreach (var choice in currentDialogue.GetChoices())
-        {
-            if (choice.dialogueIndex == dialogueIndex)
-            {
-                DisplayChoices(choice);
-                return;
-            }
-        }
+        if (TryDisplayChoices()) return;
 
         if (++dialogueIndex < currentDialogue.dialogueLines.Length)
         {
@@ -167,7 +158,7 @@ public class DialogueController : MonoBehaviour
         if (string.IsNullOrWhiteSpace(currentTypingText))
         {
             isTyping = false;
-            CheckForChoices();
+            TryDisplayChoices();
             yield break;
         }
 
@@ -208,16 +199,22 @@ public class DialogueController : MonoBehaviour
         pendingChoiceLogic?.Invoke();
     }
 
-    private void CheckForChoices()
+    private bool TryDisplayChoices()
     {
-        foreach (var choice in currentDialogue.GetChoices())
+        var choices = currentDialogue.GetChoices();
+        if (choices == null) return false;
+
+        foreach (var choice in choices)
         {
-            if (choice.dialogueIndex == dialogueIndex)
-            {
-                DisplayChoices(choice);
-                return;
-            }
+            if (choice == null || choice.dialogueIndex != dialogueIndex ||
+                choice.choices == null || choice.choices.Length == 0)
+                continue;
+
+            DisplayChoices(choice);
+            return true;
         }
+
+        return false;
     }
 
     private void DisplayChoices(DialogueChoice choice)
@@ -236,6 +233,7 @@ public class DialogueController : MonoBehaviour
             return;
         }
 
+        waitingForChoice = true;
         for (int i = 0; i < choice.choices.Length; i++)
         {
             int nextIndex = (choice.nextDialogueIndexes != null && i < choice.nextDialogueIndexes.Length) ? choice.nextDialogueIndexes[i] : -1;
@@ -316,6 +314,7 @@ public class DialogueController : MonoBehaviour
 
     public void ClearChoices()
     {
+        waitingForChoice = false;
         if (choiceContainer == null) return;
         foreach (Transform child in choiceContainer)
         {

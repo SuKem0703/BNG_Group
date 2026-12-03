@@ -14,9 +14,9 @@ public abstract class BaseDialogueData : ScriptableObject
 
     [Header("Quest Condition Settings")]
     public Quest quest;
-    public int questInProgressIndex;
-    public int questCompletedIndex;
-    public int noMoreQuestsIndex;
+    public int questInProgressIndex = -1;
+    public int questCompletedIndex = -1;
+    public int noMoreQuestsIndex = -1;
 
     public virtual DialogueChoice[] GetChoices() => new DialogueChoice[0];
     public virtual bool AutoGiveQuestOnEnd => false;

@@ -153,7 +153,7 @@ public class PlayerSkillProjectileController : NetworkBehaviour
                 : DamageSourceType.Mage;
 
         SkillProjectilePool pool =
-            SkillProjectilePool.GetOrCreate(gameObject.scene);
+            SkillProjectilePool.GetOrCreateFor(gameObject);
 
         if (pool == null ||
             !pool.TryLaunch(

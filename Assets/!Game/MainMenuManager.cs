@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using TMPro;
@@ -33,9 +32,12 @@ public class MainMenuManager : MonoBehaviour
     private int currentProfileIndex = 0;
 
     private ProfileRepository profileRepo;
+    private bool isStartingGame;
 
     private void Start()
     {
+        DiscordController.Instance?.ReturnToMainMenu();
+
         profileRepo = new ProfileRepository();
 
         newGameMenuButton.onClick.AddListener(OpenNewGamePanel);
@@ -53,7 +55,9 @@ public class MainMenuManager : MonoBehaviour
         RefreshMainMenuButtons();
 
         newGamePanel.SetActive(false);
-        if (loadPanel != null) loadPanel.SetActive(false);
+
+        if (loadPanel != null)
+            loadPanel.SetActive(false);
     }
 
     private void RefreshMainMenuButtons()
@@ -107,6 +111,8 @@ public class MainMenuManager : MonoBehaviour
 
     private void OnConfirmNewGame()
     {
+        if (isStartingGame) return;
+
         string pName = playerNameInput.text.Trim();
 
         if (!ValidatePlayerName(pName))
@@ -117,10 +123,7 @@ public class MainMenuManager : MonoBehaviour
         ProfileEntity newProfile = profileRepo.CreateProfile(pName);
         Debug.Log($"Đã tạo nhân vật: {newProfile.PlayerName} (ID: {newProfile.ProfileId})");
 
-        PlayerPrefs.SetString("CurrentProfileId", newProfile.ProfileId);
-        PlayerPrefs.Save();
-
-        StartCoroutine(LoadGameScene(newProfile.CurrentSceneName));
+        StartGame(newProfile);
     }
 
     public void OpenLoadPanel()
@@ -176,36 +179,83 @@ public class MainMenuManager : MonoBehaviour
 
     private void OnPlaySelectedCharacter()
     {
-        if (loadedProfiles.Count == 0) return;
+        if (isStartingGame || loadedProfiles.Count == 0) return;
 
-        ProfileEntity selectedProfile = loadedProfiles[currentProfileIndex];
-        PlayerPrefs.SetString("CurrentProfileId", selectedProfile.ProfileId);
-        PlayerPrefs.Save();
-
-        StartCoroutine(LoadGameScene(selectedProfile.CurrentSceneName));
+        StartGame(loadedProfiles[currentProfileIndex]);
     }
 
-    private IEnumerator LoadGameScene(string sceneName)
+    private void StartGame(ProfileEntity profile)
     {
-        newGamePanel.SetActive(false);
-        if (loadPanel != null) loadPanel.SetActive(false);
+        if (isStartingGame || profile == null) return;
 
-        yield return null;
-
-        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+        var manager = NetworkManager.Singleton;
+        if (manager == null)
         {
-            if (NetworkManager.Singleton.IsServer)
+            Debug.LogError("[MainMenu] NetworkManager chưa được khởi tạo!");
+            return;
+        }
+
+        string sceneName = string.IsNullOrEmpty(profile.CurrentSceneName)
+            ? "01_Home_Indoor" : profile.CurrentSceneName;
+        if (!Application.CanStreamedLevelBeLoaded(sceneName))
+        {
+            Debug.LogError($"[MainMenu] Scene không có trong Build Settings: {sceneName}");
+            return;
+        }
+
+        if (manager.IsListening && !manager.IsHost)
+        {
+            Debug.LogError("[MainMenu] Network đang chạy ở chế độ khác Host. Hãy kết thúc phiên mạng cũ trước.");
+            return;
+        }
+
+        var portConfig = manager.GetComponent<NetworkPortConfig>();
+        if (!manager.IsListening && portConfig == null)
+        {
+            Debug.LogError("[MainMenu] NetworkManager thiếu NetworkPortConfig!");
+            return;
+        }
+
+        if (DatabaseManager.Instance == null ||
+            !DatabaseManager.Instance.SetActiveProfileId(profile.ProfileId))
+        {
+            Debug.LogError("[MainMenu] Không thể chọn nhân vật.");
+            return;
+        }
+
+        isStartingGame = true;
+        Debug.Log($"[MainMenu] StartGame: profile={profile.ProfileId}, scene={sceneName}, listening={manager.IsListening}");
+
+        bool accepted;
+        if (manager.IsListening)
+        {
+            // Existing host: all subsequent network scene changes use NGO.
+            if (manager.SceneManager == null)
             {
-                NetworkManager.Singleton.SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
+                Debug.LogError("[MainMenu] NetworkSceneManager chưa sẵn sàng.");
+                isStartingGame = false;
+                return;
             }
+
+            var status = manager.SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
+            accepted = status == SceneEventProgressStatus.Started;
+            Debug.Log($"[MainMenu] NGO LoadScene result={status}");
         }
         else
         {
-            AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName);
-            while (!asyncLoad.isDone)
-            {
-                yield return null;
-            }
+            // First gameplay scene: persistent NetworkPortConfig starts Host
+            // from sceneLoaded, before scene-local Start callbacks.
+            accepted = portConfig.LoadSceneAndStartHost(sceneName);
         }
+
+        if (!accepted)
+        {
+            isStartingGame = false;
+            Debug.LogError("[MainMenu] Không thể bắt đầu game.");
+            return;
+        }
+
+        newGamePanel.SetActive(false);
+        if (loadPanel != null) loadPanel.SetActive(false);
     }
 }

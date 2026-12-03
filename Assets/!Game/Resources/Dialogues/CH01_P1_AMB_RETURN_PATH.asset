@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59b366e6022b8614985e2aa3d435fb24, type: 3}
+  m_Name: CH01_P1_AMB_RETURN_PATH
+  m_EditorClassIdentifier: Assembly-CSharp::MonologueData
+  typingSpeed: 0.035
+  autoProgressDelay: 1.5
+  dialogueLines:
+  - "C\u1ED1 l\xEAn\u2026 s\u1EAFp t\u1EDBi nh\xE0 r\u1ED3i. M\u1EB9 s\u1EBD bi\u1EBFt
+    ph\u1EA3i l\xE0m g\xEC."
+  autoProgressLines: 00
+  endDialogueLines: 01
+  quest: {fileID: 0}
+  questInProgressIndex: 0
+  questCompletedIndex: 0
+  noMoreQuestsIndex: 0
+  triggerQuestAtEnd: 0
+  handleQuestAtEnd: 0

@@ -49,7 +49,17 @@ public class ManaProjectile : NetworkBehaviour
     private bool hasHit = false;
     private bool inUse = false;
 
-    public bool IsAvailableForPool => !inUse;
+    private const byte IdlePhase = 0;
+    private const byte FlightPhase = 1;
+    private const byte ImpactPhase = 2;
+
+    // Live transitions use RPCs; these snapshots restore late-joining clients.
+    private readonly NetworkVariable<byte> visualPhase = new(IdlePhase);
+    private readonly NetworkVariable<Vector2> visualDirection = new(Vector2.down);
+    private readonly NetworkVariable<Vector2> visualImpactOffset = new(Vector2.zero);
+    private readonly NetworkVariable<float> visualImpactRadius = new(0f);
+
+    public bool IsAvailableForPool => IsSpawned && IsServer && !inUse;
 
     private void Awake()
     {
@@ -78,6 +88,54 @@ public class ManaProjectile : NetworkBehaviour
             impactArea.isTrigger = true;
             impactArea.enabled = false;
         }
+        // Keep the root active, but hide idle projectiles before network spawn.
+        SetFlightVisuals(false, Vector2.zero);
+    }
+
+    public override void OnNetworkSpawn()
+    {
+        base.OnNetworkSpawn();
+        if (IsServer)
+        {
+            ResetLocalPoolState();
+            visualPhase.Value = IdlePhase;
+            return;
+        }
+
+        // NetworkVariables synchronize before the client OnNetworkSpawn.
+        if (visualPhase.Value == IdlePhase)
+        {
+            ResetLocalPoolState();
+            return;
+        }
+
+        SetFlightVisuals(true, visualDirection.Value);
+        if (visualPhase.Value == ImpactPhase)
+            SetHitVisuals(visualImpactOffset.Value, visualImpactRadius.Value);
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        // Scene unload or shutdown: do not send an RPC from a despawned object.
+        ResetLocalPoolState();
+        base.OnNetworkDespawn();
+    }
+
+    private void ResetLocalPoolState()
+    {
+        inUse = false;
+        hasHit = true;
+        CancelInvoke(nameof(DeactivateProjectile));
+        if (impactSequence != null)
+        {
+            StopCoroutine(impactSequence);
+            impactSequence = null;
+        }
+        if (IsServer && rb != null)
+            rb.linearVelocity = Vector2.zero;
+        SetFlightVisuals(false, Vector2.zero);
+        impactResults.Clear();
+        enemiesDamagedThisImpact.Clear();
     }
 
     private void LateUpdate()
@@ -134,12 +192,9 @@ public class ManaProjectile : NetworkBehaviour
         hasHit = false;
         inUse = true;
 
-        PrepareFlightAnimation(direction);
-        isFlightVisualActive = true;
-        SyncImpactAreaFromFlight();
-
-        // Server physics must work even on a dedicated server (no local ClientRpc).
-        if (flightCollider != null) flightCollider.enabled = true;
+        visualDirection.Value = direction;
+        visualPhase.Value = FlightPhase;
+        SetFlightVisuals(true, direction);
         ToggleVisualAndNetworkClientRpc(true, direction);
 
         float finalSpeed = speed > 0 ? speed : defaultProjectileSpeed;
@@ -151,23 +206,9 @@ public class ManaProjectile : NetworkBehaviour
 
     public void DeactivateForPool()
     {
-        if (!IsServer) return;
-
-        inUse = false;
-        hasHit = true;
-        isFlightVisualActive = false;
-        CancelInvoke(nameof(DeactivateProjectile));
-
-        if (impactSequence != null)
-        {
-            StopCoroutine(impactSequence);
-            impactSequence = null;
-        }
-
-        rb.linearVelocity = Vector2.zero;
-
-        if (flightCollider != null) flightCollider.enabled = false;
-        if (impactArea != null) impactArea.enabled = false;
+        if (!IsServer || !IsSpawned) return;
+        ResetLocalPoolState();
+        visualPhase.Value = IdlePhase;
         ToggleVisualAndNetworkClientRpc(false, Vector2.zero);
     }
 
@@ -253,6 +294,10 @@ public class ManaProjectile : NetworkBehaviour
             ? impactArea.radius
             : 0f;
 
+        visualImpactOffset.Value = impactOffset;
+        visualImpactRadius.Value = impactRadius;
+        visualPhase.Value = ImpactPhase;
+        SetHitVisuals(impactOffset, impactRadius);
         PlayHitAnimationClientRpc(impactOffset, impactRadius);
 
         yield return new WaitForSeconds(hitAnimationDuration);
@@ -346,6 +391,12 @@ public class ManaProjectile : NetworkBehaviour
     [ClientRpc]
     private void PlayHitAnimationClientRpc(Vector2 impactOffset, float impactRadius)
     {
+        if (IsServer) return; // Already applied on server/host.
+        SetHitVisuals(impactOffset, impactRadius);
+    }
+
+    private void SetHitVisuals(Vector2 impactOffset, float impactRadius)
+    {
         isFlightVisualActive = false;
         if (flightCollider != null) flightCollider.enabled = false;
         if (impactArea != null)
@@ -354,45 +405,38 @@ public class ManaProjectile : NetworkBehaviour
             impactArea.radius = impactRadius;
             impactArea.enabled = false;
         }
-
-        if (animator != null)
-            animator.SetTrigger("Hit");
+        if (animator != null) animator.SetTrigger("Hit");
     }
 
     private void DeactivateProjectile()
     {
-        if (!IsServer || !inUse) return;
-        inUse = false;
-        hasHit = true;
-        isFlightVisualActive = false;
-        CancelInvoke(nameof(DeactivateProjectile));
-
-        rb.linearVelocity = Vector2.zero;
-        if (flightCollider != null) flightCollider.enabled = false;
-        if (impactArea != null) impactArea.enabled = false;
-
-        ToggleVisualAndNetworkClientRpc(false, Vector2.zero);
+        if (!IsServer || !IsSpawned || !inUse) return;
+        DeactivateForPool();
     }
 
     [ClientRpc]
     private void ToggleVisualAndNetworkClientRpc(bool isActive, Vector2 direction)
     {
+        if (IsServer) return;
+        SetFlightVisuals(isActive, direction);
+    }
+
+    private void SetFlightVisuals(bool isActive, Vector2 direction)
+    {
         if (isActive)
         {
-            gameObject.SetActive(true);
-            if (!IsServer)
-                PrepareFlightAnimation(direction);
-
+            if (animator != null) animator.enabled = true;
+            PrepareFlightAnimation(direction);
             isFlightVisualActive = true;
             if (flightCollider != null) flightCollider.enabled = true;
             if (impactArea != null) impactArea.enabled = false;
             if (spriteRenderer != null) spriteRenderer.enabled = true;
-
             SyncImpactAreaFromFlight();
         }
         else
         {
             isFlightVisualActive = false;
+            if (animator != null) animator.enabled = false;
             if (spriteRenderer != null) spriteRenderer.enabled = false;
             if (flightCollider != null) flightCollider.enabled = false;
             if (impactArea != null) impactArea.enabled = false;

@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f2a72aeb33766d42868f6d9de333142, type: 3}
+  m_Name: CH01_P1_WAKE
+  m_EditorClassIdentifier: Assembly-CSharp::NPCDialogueData
+  typingSpeed: 0.035
+  autoProgressDelay: 1.5
+  dialogueLines:
+  - "Elric, d\u1EADy ch\u01B0a con? M\u1EB9 chu\u1EA9n b\u1ECB b\u1EEFa s\xE1ng r\u1ED3i
+    \u0111\u1EA5y."
+  - "Th\u1EBF \xE0? V\u1EADy m\u1EB9 \u0103n lu\xF4n ph\u1EA7n c\xE0 ri c\u1EE7a
+    con nh\xE9?"
+  autoProgressLines: 0101
+  endDialogueLines: 0000
+  quest: {fileID: 11400000, guid: 502cb12ec2bcea34c8907fcb2287d2f7, type: 2}
+  questInProgressIndex: 0
+  questCompletedIndex: 0
+  noMoreQuestsIndex: 0
+  npcName: Martha
+  npcPortrait: {fileID: 0}
+  choices:
+  - dialogueIndex: 0
+    choices:
+    - "Cho con th\xEAm m\u1ED9t ch\xFAt n\u1EEFa th\xF4i\u2026"
+    nextDialogueIndexes: 01000000
+    endDialogues: 00
+    specialActions: 00000000
+    specialTargetNames:
+    - 
+    giveQuest: 00
+  - dialogueIndex: 1
+    choices:
+    - "Khoan! Con d\u1EADy ngay!"
+    nextDialogueIndexes: 00000000
+    endDialogues: 01
+    specialActions: 00000000
+    specialTargetNames:
+    - 
+    giveQuest: 01
+  hideWhenNotStarted: 0
+  hideWhenInProgress: 0
+  hideWhenCompleted: 0
+  hideWhenHandedIn: 0
+  triggerOnEnter_NotStarted: 0
+  triggerOnEnter_InProgress: 0
+  triggerOnEnter_Completed: 0
+  triggerOnEnter_NoMoreQuests: 0
+  autoGiveQuestOnEnd: 0

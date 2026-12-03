@@ -1,0 +1,101 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f2a72aeb33766d42868f6d9de333142, type: 3}
+  m_Name: CH01_P1_KNIGHT
+  m_EditorClassIdentifier: Assembly-CSharp::NPCDialogueData
+  typingSpeed: 0.035
+  autoProgressDelay: 1.5
+  dialogueLines:
+  - 
+  - 
+  - "Kh\xF4ng\u2026 v\xF4 \xEDch\u2026"
+  - "Nghe\u2026 Ng\xF4i \u0111\u1EC1n\u2026 h\u01B0\u1EDBng T\xE2y B\u1EAFc\u2026
+    Phong \u1EA5n\u2026 n\u1EE9t v\u1EE1\u2026"
+  - "Cha ng\u01B0\u01A1i\u2026 \xD4ng \u1EA5y\u2026 bi\u1EBFt s\u1EF1 th\u1EADt\u2026
+    v\u1EC1 C\xE1nh C\u1ED5ng\u2026"
+  - "\u0110\u1EEBng \u0111\u1EC3\u2026 v\xF2ng l\u1EB7p\u2026 ti\u1EBFp di\u1EC5n\u2026"
+  - "Thanh ki\u1EBFm\u2026 h\xE3y c\u1EA7m l\u1EA5y. \u0110i\u2026 \u0111\u1EBFn
+    \u0111\u1EC1n\u2026 tr\u01B0\u1EDBc khi ch\xFAng\u2026"
+  autoProgressLines: 00000000000000
+  endDialogueLines: 00000000000000
+  quest: {fileID: 0}
+  questInProgressIndex: 0
+  questCompletedIndex: 0
+  noMoreQuestsIndex: 0
+  npcName: "Hi\u1EC7p s\u0129 b\xED \u1EA9n"
+  npcPortrait: {fileID: 0}
+  choices:
+  - dialogueIndex: 0
+    choices:
+    - "N\xE0y! \xD4ng c\xF3 nghe t\xF4i n\xF3i kh\xF4ng?"
+    nextDialogueIndexes: 01000000
+    endDialogues: 00
+    specialActions: 00000000
+    specialTargetNames:
+    - 
+    giveQuest: 00
+  - dialogueIndex: 1
+    choices:
+    - "V\u1EBFt th\u01B0\u01A1ng n\xE0y\u2026 \u0110\u1EC3 t\xF4i \u0111\u01B0a \xF4ng
+      v\u1EC1. M\u1EB9 t\xF4i l\xE0 D\u01B0\u1EE3c s\u01B0."
+    nextDialogueIndexes: 02000000
+    endDialogues: 00
+    specialActions: 00000000
+    specialTargetNames:
+    - 
+    giveQuest: 00
+  - dialogueIndex: 2
+    choices:
+    - "\xD4ng m\u1EA5t nhi\u1EC1u m\xE1u qu\xE1 r\u1ED3i! \u0110\u1EC3 t\xF4i\u2014"
+    nextDialogueIndexes: 03000000
+    endDialogues: 00
+    specialActions: 00000000
+    specialTargetNames:
+    - 
+    giveQuest: 00
+  - dialogueIndex: 3
+    choices:
+    - "T\xF4i kh\xF4ng hi\u1EC3u \xF4ng n\xF3i g\xEC!"
+    nextDialogueIndexes: 04000000
+    endDialogues: 00
+    specialActions: 00000000
+    specialTargetNames:
+    - 
+    giveQuest: 00
+  - dialogueIndex: 4
+    choices:
+    - "Cha\u2026 cha t\xF4i? \xD4ng bi\u1EBFt cha t\xF4i?"
+    nextDialogueIndexes: 05000000
+    endDialogues: 00
+    specialActions: 00000000
+    specialTargetNames:
+    - 
+    giveQuest: 00
+  - dialogueIndex: 6
+    choices:
+    - "N\xE0y! \xD4ng \u01A1i! \u2026V\u1EABn c\xF2n th\u1EDF. Ph\u1EA3i \u0111\u01B0a
+      \xF4ng v\u1EC1 nh\xE0 ngay."
+    nextDialogueIndexes: 00000000
+    endDialogues: 01
+    specialActions: 00000000
+    specialTargetNames:
+    - 
+    giveQuest: 00
+  hideWhenNotStarted: 0
+  hideWhenInProgress: 0
+  hideWhenCompleted: 0
+  hideWhenHandedIn: 0
+  triggerOnEnter_NotStarted: 0
+  triggerOnEnter_InProgress: 0
+  triggerOnEnter_Completed: 0
+  triggerOnEnter_NoMoreQuests: 0
+  autoGiveQuestOnEnd: 0

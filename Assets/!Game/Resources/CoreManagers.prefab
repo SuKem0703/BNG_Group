@@ -48,6 +48,61 @@ MonoBehaviour:
   cursorClick: {fileID: 0}
   cursorBattle: {fileID: 0}
   hotSpot: {x: 0, y: 0}
+--- !u!1 &973137842963364101
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7223835508469175342}
+  - component: {fileID: 631152451250540889}
+  m_Layer: 0
+  m_Name: Discord
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7223835508469175342
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 973137842963364101}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7297905314689827688}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &631152451250540889
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 973137842963364101}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4dc090c509e0db04fa9c9a2a6a047382, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DiscordController
+  enableRichPresence: 1
+  enableInEditor: 1
+  applicationId: 1576987661917360268
+  largeImageKey: embedded_cover
+  largeImageText: CKM - Prologue Demo
+  logUpdates: 0
+  updateInterval: 60
+  menuState: Main Menu
+  loadingState: Loading character
+  unknownMapState: "L\u1EE5c \u0111\u1ECBa Elaria"
+  useSceneNameFallback: 0
 --- !u!1 &2106525515600147317
 GameObject:
   m_ObjectHideFlags: 0
@@ -634,6 +689,7 @@ Transform:
   - {fileID: 1400313064265427183}
   - {fileID: 7887166546422257911}
   - {fileID: 1730642204784134062}
+  - {fileID: 7223835508469175342}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4238931074076344432

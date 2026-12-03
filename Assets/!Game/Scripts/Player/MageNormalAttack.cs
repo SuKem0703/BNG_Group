@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -27,37 +25,6 @@ public class MageNormalAttack : NetworkBehaviour
     private bool hasFiredThisAttack = false;
 
     [SerializeField] private CombatTargetSelector targetSelector;
-
-    private Queue<GameObject> projectilePool = new Queue<GameObject>();
-    public int poolSize = 10;
-
-    private void Start()
-    {
-        if (IsServer)
-        {
-            InitializePool();
-        }
-    }
-
-    private void InitializePool()
-    {
-        GameObject container = new GameObject("ProjectilePool_Container");
-
-        for (int i = 0; i < poolSize; i++)
-        {
-            GameObject proj = Instantiate(projectilePrefab, container.transform);
-            NetworkObject netObj = proj.GetComponent<NetworkObject>();
-            netObj.Spawn();
-
-            // NetworkObject đã Spawn phải tiếp tục active cho RPC hoạt động.
-            // Chỉ ẩn sprite + collider khi ở trong pool.
-            ManaProjectile manaProj = proj.GetComponent<ManaProjectile>();
-            if (manaProj != null)
-                manaProj.DeactivateForPool();
-
-            projectilePool.Enqueue(proj);
-        }
-    }
 
     private void Update()
     {
@@ -217,36 +184,25 @@ public class MageNormalAttack : NetworkBehaviour
     [ServerRpc]
     private void RequestSpawnProjectileServerRpc(Vector2 dir, int damage, bool isCrit, ServerRpcParams rpcParams = default)
     {
-        if (projectilePrefab == null || firePoint == null) return;
+        if (projectilePrefab == null || firePoint == null ||
+            core == null || core.playerVitals == null ||
+            core.playerVitals.netIsDead.Value ||
+            rpcParams.Receive.SenderClientId != OwnerClientId)
+            return;
 
-        GameObject proj = GetProjectileFromPool();
-        if (proj != null)
+        if (float.IsNaN(dir.x) || float.IsNaN(dir.y) ||
+            float.IsInfinity(dir.x) || float.IsInfinity(dir.y))
+            return;
+
+        // Shared server-side, scene-local pool for normal attacks and skills.
+        SkillProjectilePool pool = SkillProjectilePool.GetOrCreateFor(gameObject);
+        if (pool == null || !pool.TryLaunch(
+                projectilePrefab, firePoint.position, SnapToFourDirections(dir),
+                projectileSpeed, Mathf.Max(0, damage), isCrit,
+                rpcParams.Receive.SenderClientId, DamageSourceType.Mage))
         {
-            proj.transform.position = firePoint.position;
-
-            ManaProjectile manaProj = proj.GetComponent<ManaProjectile>();
-            if (manaProj != null)
-            {
-                manaProj.InitializeAndActivate(dir, projectileSpeed, damage, isCrit, rpcParams.Receive.SenderClientId);
-            }
+            Debug.LogWarning("[MageNormalAttack] Projectile spawn failed.", this);
         }
-    }
-
-    private GameObject GetProjectileFromPool()
-    {
-        // Không lấy lại projectile đang bay hoặc đang phát animation nổ.
-        int count = projectilePool.Count;
-        for (int i = 0; i < count; i++)
-        {
-            GameObject proj = projectilePool.Dequeue();
-            projectilePool.Enqueue(proj);
-
-            ManaProjectile projectile = proj.GetComponent<ManaProjectile>();
-            if (projectile != null && projectile.IsAvailableForPool)
-                return proj;
-        }
-
-        return null; // Pool đầy: không ghi đè lên đạn đang hoạt động.
     }
 
     public void EndAttack()
